@@ -450,10 +450,6 @@ export default function AdminDashboard({
           <header className="topbar">
             <div />
             <div className="top-right">
-              <div className="top-status">
-                <span className="live-dot" /> MongoDB connected
-              </div>
-              <div className="top-divider" />
               <div className="top-profile">
                 <div className="avatar">A</div>
                 <span>Admin</span>
