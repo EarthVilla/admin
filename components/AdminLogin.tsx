@@ -428,7 +428,7 @@ export default function AdminLogin() {
             <div className="bottom-note">
               EARTH VILLAS BY BOOKING VAULT
               <br />
-              Unit of Private Villas &amp; Resort Stays ·{' '}
+              Unit of Private Villas and Resort Stays ·{' '}
               <a
                 href="#help"
                 onClick={(e) => {

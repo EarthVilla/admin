@@ -499,7 +499,7 @@ export default function PropertyFormModal({
             <div className="form-section-title">
               <span>02</span>
               <div>
-                <h3>Amenities &amp; facilities</h3>
+                <h3>Amenities and facilities</h3>
                 <p className="section-caption">
                   Select only the amenities actually available at this property.
                   Unselected items will not appear on the website.
