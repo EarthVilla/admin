@@ -13,6 +13,7 @@ interface AdminDashboardProps {
   initialProperties: Property[];
   initialDestinations: DestinationItem[];
   initialCustomAmenities: Record<string, string[]>;
+  initialDeletedCategories?: string[];
   adminEmail?: string;
 }
 
@@ -29,6 +30,7 @@ export default function AdminDashboard({
   initialProperties,
   initialDestinations,
   initialCustomAmenities,
+  initialDeletedCategories = [],
   adminEmail = 'Workspace Admin',
 }: AdminDashboardProps) {
   const router = useRouter();
@@ -38,6 +40,9 @@ export default function AdminDashboard({
   const [customAmenities, setCustomAmenities] = useState<
     Record<string, string[]>
   >(initialCustomAmenities);
+  const [deletedCategories, setDeletedCategories] = useState<string[]>(
+    initialDeletedCategories
+  );
   const [view, setView] = useState<'overview' | 'properties' | 'destinations'>(
     'overview'
   );
@@ -532,54 +537,6 @@ export default function AdminDashboard({
                     <section className="panel">
                       <div className="panel-head">
                         <div>
-                          <h2 className="panel-title">Visitor journey</h2>
-                          <div className="panel-subtitle">
-                            How guests discover a stay
-                          </div>
-                        </div>
-                      </div>
-                      <div className="panel-body">
-                        <div className="journey">
-                          <div className="journey-step">
-                            <div className="step-num">01</div>
-                            <div className="step-copy">
-                              <strong>Property type</strong>
-                              <small>Villa or Resort</small>
-                            </div>
-                          </div>
-                          <div className="journey-step">
-                            <div className="step-num">02</div>
-                            <div className="step-copy">
-                              <strong>Category</strong>
-                              <small>2–8 BHK or resort room range</small>
-                            </div>
-                          </div>
-                          <div className="journey-step">
-                            <div className="step-num">03</div>
-                            <div className="step-copy">
-                              <strong>Destination</strong>
-                              <small>Choose from available destinations</small>
-                            </div>
-                          </div>
-                          <div className="journey-step">
-                            <div className="step-num">04</div>
-                            <div className="step-copy">
-                              <strong>Property details</strong>
-                              <small>Photos, PDF and amenities</small>
-                            </div>
-                          </div>
-                        </div>
-                        <div className="rules-note">
-                          <strong>Final action:</strong> Guests send an enquiry
-                          to your team through WhatsApp. A request is not a
-                          confirmed reservation.
-                        </div>
-                      </div>
-                    </section>
-
-                    <section className="panel">
-                      <div className="panel-head">
-                        <div>
                           <h2 className="panel-title">Destinations</h2>
                           <div className="panel-subtitle">
                             Locations available for Villa and Resort listings
@@ -880,19 +837,28 @@ export default function AdminDashboard({
           editingProperty={editingProperty}
           destinations={destinations}
           customAmenities={customAmenities}
-          onCustomAmenityAdded={(category, name) =>
+          deletedCategories={deletedCategories}
+          onCustomAmenityAdded={(category, name) => {
+            setDeletedCategories((prev) =>
+              prev.filter((c) => c.toLowerCase() !== category.toLowerCase())
+            );
             setCustomAmenities((prev) => ({
               ...prev,
               [category]: [...(prev[category] || []), name],
-            }))
-          }
-          onCustomCategoryDeleted={(category) =>
+            }));
+          }}
+          onCustomCategoryDeleted={(category) => {
             setCustomAmenities((prev) => {
               const next = { ...prev };
               delete next[category];
               return next;
-            })
-          }
+            });
+            setDeletedCategories((prev) =>
+              prev.some((c) => c.toLowerCase() === category.toLowerCase())
+                ? prev
+                : [...prev, category]
+            );
+          }}
           onClose={() => setFormOpen(false)}
           onSaved={handleSaved}
           onToast={notify}

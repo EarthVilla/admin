@@ -3,8 +3,9 @@ import { z } from 'zod';
 import {
   addCustomAmenity,
   AMENITY_CATEGORIES,
-  deleteCustomAmenityCategory,
+  deleteAmenityCategory,
   getCustomAmenities,
+  getDeletedAmenityCategories,
 } from '@/lib/amenities';
 import { logSecurityEvent } from '@/lib/audit';
 import { getAdminSession } from '@/lib/auth';
@@ -120,35 +121,38 @@ export async function DELETE(request: NextRequest) {
     }
 
     const cleanCategory = parsed.data.category.replace(/\s+/g, ' ');
-    const isBuiltIn = Object.keys(AMENITY_CATEGORIES).some(
+    const builtInMatch = Object.keys(AMENITY_CATEGORIES).find(
       (k) => k.toLowerCase() === cleanCategory.toLowerCase()
     );
-    if (isBuiltIn) {
-      return NextResponse.json(
-        { error: 'Default amenity categories cannot be deleted.' },
-        { status: 400 }
-      );
-    }
-
     const existingCustom = await getCustomAmenities();
-    const matchedKey = Object.keys(existingCustom).find(
+    const customMatch = Object.keys(existingCustom).find(
       (k) => k.toLowerCase() === cleanCategory.toLowerCase()
     );
+    const matchedKey = builtInMatch || customMatch;
+
     if (!matchedKey) {
       return NextResponse.json(
-        { error: 'Custom category not found.' },
+        { error: 'Category not found.' },
         { status: 404 }
       );
     }
 
-    await deleteCustomAmenityCategory(matchedKey);
+    const deletedList = await getDeletedAmenityCategories();
+    if (deletedList.some((c) => c.toLowerCase() === matchedKey.toLowerCase())) {
+      return NextResponse.json(
+        { error: 'Category already deleted.' },
+        { status: 404 }
+      );
+    }
+
+    await deleteAmenityCategory(matchedKey);
     await logSecurityEvent({
       action: 'PROPERTY_UPDATE',
       actor: session.email,
       ip: getClientIp(request),
       targetId: matchedKey,
       success: true,
-      details: `Deleted custom amenity category: ${matchedKey}`,
+      details: `Deleted amenity category: ${matchedKey}`,
     });
 
     return NextResponse.json(

@@ -16,6 +16,7 @@ interface PropertyFormModalProps {
   editingProperty: Property | null;
   destinations: DestinationItem[];
   customAmenities: Record<string, string[]>;
+  deletedCategories?: string[];
   onCustomAmenityAdded: (category: string, name: string) => void;
   onCustomCategoryDeleted: (category: string) => void;
   onClose: () => void;
@@ -28,6 +29,7 @@ export default function PropertyFormModal({
   editingProperty,
   destinations,
   customAmenities,
+  deletedCategories = [],
   onCustomAmenityAdded,
   onCustomCategoryDeleted,
   onClose,
@@ -35,11 +37,17 @@ export default function PropertyFormModal({
   onToast,
 }: PropertyFormModalProps) {
   const mergedLibrary = useMemo(() => {
+    const deletedSet = new Set(
+      deletedCategories.map((c) => c.toLowerCase())
+    );
     const map: Record<string, string[]> = {};
     Object.entries(AMENITY_CATEGORIES).forEach(([cat, items]) => {
-      map[cat] = [...items];
+      if (!deletedSet.has(cat.toLowerCase())) {
+        map[cat] = [...items];
+      }
     });
     Object.entries(customAmenities).forEach(([cat, extra]) => {
+      if (deletedSet.has(cat.toLowerCase())) return;
       if (!map[cat]) map[cat] = [];
       extra.forEach((item) => {
         if (!map[cat].some((x) => x.toLowerCase() === item.toLowerCase())) {
@@ -48,7 +56,7 @@ export default function PropertyFormModal({
       });
     });
     return map;
-  }, [customAmenities]);
+  }, [customAmenities, deletedCategories]);
 
   const initialSelection = useMemo(() => {
     const allItems = new Set(Object.values(mergedLibrary).flat());
@@ -623,29 +631,27 @@ export default function PropertyFormModal({
                         >
                           {selectedInCat} selected
                         </span>
-                        {!(cat in AMENITY_CATEGORIES) && (
-                          <button
-                            type="button"
-                            disabled={deletingCategory === cat}
-                            onClick={(e) => {
-                              e.preventDefault();
-                              e.stopPropagation();
-                              handleDeleteCustomCategory(cat);
-                            }}
-                            style={{
-                              fontSize: '9px',
-                              padding: '3px 8px',
-                              border: '1px solid #e5c9c5',
-                              background: '#fdf7f6',
-                              color: '#a33a2b',
-                              cursor: 'pointer',
-                              marginLeft: '6px',
-                            }}
-                            title={`Delete ${cat} category`}
-                          >
-                            {deletingCategory === cat ? 'Deleting...' : 'Delete'}
-                          </button>
-                        )}
+                        <button
+                          type="button"
+                          disabled={deletingCategory === cat}
+                          onClick={(e) => {
+                            e.preventDefault();
+                            e.stopPropagation();
+                            handleDeleteCustomCategory(cat);
+                          }}
+                          style={{
+                            fontSize: '9px',
+                            padding: '3px 8px',
+                            border: '1px solid #e5c9c5',
+                            background: '#fdf7f6',
+                            color: '#a33a2b',
+                            cursor: 'pointer',
+                            marginLeft: '6px',
+                          }}
+                          title={`Delete ${cat} category`}
+                        >
+                          {deletingCategory === cat ? 'Deleting...' : 'Delete'}
+                        </button>
                         <span className="amenity-chevron">⌄</span>
                       </summary>
                       <div className="amenity-options">

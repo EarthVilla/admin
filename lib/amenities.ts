@@ -24,6 +24,7 @@ export async function addCustomAmenity(
   name: string
 ): Promise<void> {
   const db = await getDb();
+  await db.collection('amenity_library').deleteMany({ category, deleted: true });
   await db.collection('amenity_library').updateOne(
     { category, nameLower: name.toLowerCase() },
     {
@@ -38,10 +39,33 @@ export async function addCustomAmenity(
   );
 }
 
-export async function deleteCustomAmenityCategory(
-  category: string
-): Promise<number> {
+export async function getDeletedAmenityCategories(): Promise<string[]> {
   const db = await getDb();
-  const res = await db.collection('amenity_library').deleteMany({ category });
-  return res.deletedCount;
+  const docs = await db
+    .collection('amenity_library')
+    .find({ deleted: true })
+    .toArray();
+  return docs.map((d) => String(d.category || '').trim()).filter(Boolean);
+}
+
+export async function deleteAmenityCategory(category: string): Promise<void> {
+  const db = await getDb();
+  await db.collection('amenity_library').deleteMany({ category });
+  const isBuiltIn = Object.keys(AMENITY_CATEGORIES).some(
+    (k) => k.toLowerCase() === category.toLowerCase()
+  );
+  if (isBuiltIn) {
+    await db.collection('amenity_library').updateOne(
+      { categoryLower: category.toLowerCase(), deleted: true },
+      {
+        $setOnInsert: {
+          category,
+          categoryLower: category.toLowerCase(),
+          deleted: true,
+          createdAt: new Date().toISOString(),
+        },
+      },
+      { upsert: true }
+    );
+  }
 }
