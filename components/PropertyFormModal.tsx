@@ -616,7 +616,7 @@ export default function PropertyFormModal({
                     <details
                       className="amenity-category"
                       key={cat}
-                      open={index === 0 || selectedInCat > 0 || Boolean(query)}
+                      open={Boolean(query)}
                     >
                       <summary>
                         <span className="amenity-number">
