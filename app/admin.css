@@ -366,7 +366,7 @@
 }
 .ev-admin .overview-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1.65fr) minmax(240px, 0.85fr);
+  grid-template-columns: 1fr;
   gap: 15px;
 }
 .ev-admin .panel {
