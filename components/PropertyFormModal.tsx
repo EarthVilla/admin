@@ -17,6 +17,7 @@ interface PropertyFormModalProps {
   destinations: DestinationItem[];
   customAmenities: Record<string, string[]>;
   onCustomAmenityAdded: (category: string, name: string) => void;
+  onCustomCategoryDeleted: (category: string) => void;
   onClose: () => void;
   onSaved: (property: Property, isEdit: boolean) => void;
   onToast: (message: string) => void;
@@ -28,6 +29,7 @@ export default function PropertyFormModal({
   destinations,
   customAmenities,
   onCustomAmenityAdded,
+  onCustomCategoryDeleted,
   onClose,
   onSaved,
   onToast,
@@ -96,6 +98,7 @@ export default function PropertyFormModal({
   const [newCategoryName, setNewCategoryName] = useState('');
   const [customName, setCustomName] = useState('');
   const [addingCustom, setAddingCustom] = useState(false);
+  const [deletingCategory, setDeletingCategory] = useState<string | null>(null);
 
   const [selectedPhotos, setSelectedPhotos] = useState<File[]>([]);
   const [selectedPdf, setSelectedPdf] = useState<File | null>(null);
@@ -154,6 +157,37 @@ export default function PropertyFormModal({
     setSelectedAmenities((prev) =>
       prev.includes(item) ? prev.filter((x) => x !== item) : [...prev, item]
     );
+  };
+
+  const handleDeleteCustomCategory = async (categoryName: string) => {
+    setDeletingCategory(categoryName);
+    try {
+      const res = await fetch('/api/amenities', {
+        method: 'DELETE',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ category: categoryName }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        onToast(data.error || 'Could not delete category.');
+        return;
+      }
+      const deletedItems = new Set(
+        (mergedLibrary[categoryName] || []).map((i) => i.toLowerCase())
+      );
+      setSelectedAmenities((prev) =>
+        prev.filter((item) => !deletedItems.has(item.toLowerCase()))
+      );
+      if (customCategory === categoryName) {
+        setCustomCategory(Object.keys(AMENITY_CATEGORIES)[0]);
+      }
+      onCustomCategoryDeleted(data.category || categoryName);
+      onToast(`Deleted "${data.category || categoryName}" category.`);
+    } catch {
+      onToast('Could not delete category.');
+    } finally {
+      setDeletingCategory(null);
+    }
   };
 
   const handleAddCustomAmenity = async () => {
@@ -589,6 +623,29 @@ export default function PropertyFormModal({
                         >
                           {selectedInCat} selected
                         </span>
+                        {!(cat in AMENITY_CATEGORIES) && (
+                          <button
+                            type="button"
+                            disabled={deletingCategory === cat}
+                            onClick={(e) => {
+                              e.preventDefault();
+                              e.stopPropagation();
+                              handleDeleteCustomCategory(cat);
+                            }}
+                            style={{
+                              fontSize: '9px',
+                              padding: '3px 8px',
+                              border: '1px solid #e5c9c5',
+                              background: '#fdf7f6',
+                              color: '#a33a2b',
+                              cursor: 'pointer',
+                              marginLeft: '6px',
+                            }}
+                            title={`Delete ${cat} category`}
+                          >
+                            {deletingCategory === cat ? 'Deleting...' : 'Delete'}
+                          </button>
+                        )}
                         <span className="amenity-chevron">⌄</span>
                       </summary>
                       <div className="amenity-options">

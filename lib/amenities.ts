@@ -37,3 +37,11 @@ export async function addCustomAmenity(
     { upsert: true }
   );
 }
+
+export async function deleteCustomAmenityCategory(
+  category: string
+): Promise<number> {
+  const db = await getDb();
+  const res = await db.collection('amenity_library').deleteMany({ category });
+  return res.deletedCount;
+}

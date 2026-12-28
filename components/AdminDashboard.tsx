@@ -851,7 +851,6 @@ export default function AdminDashboard({
                               <button
                                 type="button"
                                 className="destination-remove"
-                                disabled={used > 0}
                                 title={
                                   used > 0
                                     ? 'A property is currently assigned to this destination'
@@ -886,6 +885,13 @@ export default function AdminDashboard({
               ...prev,
               [category]: [...(prev[category] || []), name],
             }))
+          }
+          onCustomCategoryDeleted={(category) =>
+            setCustomAmenities((prev) => {
+              const next = { ...prev };
+              delete next[category];
+              return next;
+            })
           }
           onClose={() => setFormOpen(false)}
           onSaved={handleSaved}

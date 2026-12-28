@@ -3,6 +3,7 @@ import { z } from 'zod';
 import {
   addCustomAmenity,
   AMENITY_CATEGORIES,
+  deleteCustomAmenityCategory,
   getCustomAmenities,
 } from '@/lib/amenities';
 import { logSecurityEvent } from '@/lib/audit';
@@ -88,6 +89,75 @@ export async function POST(request: NextRequest) {
   } catch {
     return NextResponse.json(
       { error: 'Could not save amenity.' },
+      { status: 400 }
+    );
+  }
+}
+
+const deleteCategorySchema = z
+  .object({
+    category: z.string().trim().min(1, 'Category name is required.').max(60),
+  })
+  .strict();
+
+export async function DELETE(request: NextRequest) {
+  if (!verifySameOrigin(request)) {
+    return NextResponse.json({ error: 'Forbidden origin.' }, { status: 403 });
+  }
+  const session = await getAdminSession();
+  if (!session || session.role !== 'admin') {
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  }
+
+  try {
+    const raw = await request.json();
+    const parsed = deleteCategorySchema.safeParse(raw);
+    if (!parsed.success) {
+      return NextResponse.json(
+        { error: parsed.error.issues[0]?.message || 'Invalid category.' },
+        { status: 400 }
+      );
+    }
+
+    const cleanCategory = parsed.data.category.replace(/\s+/g, ' ');
+    const isBuiltIn = Object.keys(AMENITY_CATEGORIES).some(
+      (k) => k.toLowerCase() === cleanCategory.toLowerCase()
+    );
+    if (isBuiltIn) {
+      return NextResponse.json(
+        { error: 'Default amenity categories cannot be deleted.' },
+        { status: 400 }
+      );
+    }
+
+    const existingCustom = await getCustomAmenities();
+    const matchedKey = Object.keys(existingCustom).find(
+      (k) => k.toLowerCase() === cleanCategory.toLowerCase()
+    );
+    if (!matchedKey) {
+      return NextResponse.json(
+        { error: 'Custom category not found.' },
+        { status: 404 }
+      );
+    }
+
+    await deleteCustomAmenityCategory(matchedKey);
+    await logSecurityEvent({
+      action: 'PROPERTY_UPDATE',
+      actor: session.email,
+      ip: getClientIp(request),
+      targetId: matchedKey,
+      success: true,
+      details: `Deleted custom amenity category: ${matchedKey}`,
+    });
+
+    return NextResponse.json(
+      { ok: true, category: matchedKey },
+      { headers: { 'Cache-Control': 'no-store' } }
+    );
+  } catch {
+    return NextResponse.json(
+      { error: 'Could not delete category.' },
       { status: 400 }
     );
   }
